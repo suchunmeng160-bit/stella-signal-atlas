@@ -167,7 +167,7 @@ function tick(now){
       if(r<COLLISION){burst(now,'星辰落入土星的引力范围，正在重新聚集。');break}
       if(outOfBounds(p)){burst(now,'星辰挣脱了引力，正在返回。');break}
     }
-    if(mode==='flight'){
+    if(mode==='flight'){ 
       leaveTrail(p,now,true);
       if(!done&&Math.abs(totalAngle)>=TAU){
         done=true;message.classList.add('show');setStatus('你创造了一条完整的轨道。再拖一次，试试另一种可能。');

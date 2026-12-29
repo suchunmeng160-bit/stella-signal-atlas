@@ -7,8 +7,8 @@ const categories = [
 ];
 const projects = [
   {id:"robot", group:"venus", name:"AI 陪伴机器人", summary:"0 → 1 增长｜独立推进新品需求、内容上线与搜索监测。"},
-  {id:"geo", group:"venus", name:"某知名 500 强企业医药品牌", summary:"0 → 1 增长｜纠正产品信息，并通过 AI 搜索监测评估提及和推荐表现。"},
-  {id:"airwallex", group:"venus", name:"某跨境支付平台", summary:"跨境支付场景研究、内容选题与账号运营实践。"},
+  {id:"geo", group:"venus", name:"某知名 500 强企业医药品牌", summary:"0 → 1 增长｜品类提及率 6.6% → 58.3%，有排名推荐率 5.7% → 52.5%。"},
+  {id:"airwallex", group:"venus", name:"空中云汇 Airwallex", summary:"跨境支付场景研究、内容选题与账号运营实践。"},
   {id:"margin", group:"earth", name:"余地 MARGIN", summary:"用 AI Coding 做出面向异地实习、租房等场景的手机端预算模拟工具。"},
   {id:"os", group:"earth", name:"GEO OS 工作台", summary:"将多项目预算、排期及监测数据整合为可运行的项目分析工具。"},
   {id:"film", group:"mars", name:"AI 漫剧《末日航班》", summary:"参与前期开发与 AI 剧本策划，项目累计播放超 300 万。"},
@@ -19,7 +19,7 @@ const projects = [
 ];
 const picksList=["margin","os","film"];
 const caseLinks=projects.map(p=>"#"+p.id);
-window.folioImages=[1,2,3,4,5,6,7,8,10,11].map(i=>"art/folio-"+i+".jpeg");
+window.folioImages=Array.from({length:11},(_,i)=>"art/folio-"+(i+1)+".jpeg");
 function roman(n){
   let value="";
   for(const [unit,symbol] of [[100,"C"],[90,"XC"],[50,"L"],[40,"XL"],[10,"X"],[9,"IX"],[5,"V"],[4,"IV"],[1,"I"]]){
@@ -34,7 +34,7 @@ const closeButton = find("#close");
 const next = find("#next");
 const atlas = find("#atlas");
 const about = {id:"about", name:"苏春梦"};
-let returnAction=()=>detail.close();
+let returnAction=()=>detail.close(), currentGroup=null;
 
 
 function money(value) {
@@ -69,8 +69,23 @@ function addButton(parent, label, handler) {
 const hero = find(".hero"), works = find("#works");
 const sections = [...categories,{id:"featured",title:"代表作品",color:"#ffdc99"}];
 const groupById = id => sections.find(g=>g.id===id);
-let lastTrigger=null;
+let owner=false, loaded=false, failed=false, lastTrigger=null;
+const baseCount=projects.length;
+let active=null;
+async function syncCases(){
+  try{
+    const response=await fetch('./case-index.json',{cache:'no-store'});
+    if(!response.ok)throw Error();
+    const data=await response.json();
+    projects.splice(baseCount,projects.length-baseCount,...data.cases);
+    owner=data.owner;
+    failed=false;
+  }catch{failed=true}
+  loaded=true;
+  if(active==="venus" && detail.open)showGroup('venus');
+}
 function openPanel(id,category,title,hue,back,go){
+  active=id;
   returnAction=go;
   find('#privacy-label').hidden=id!=='venus'&&!projects.some(p=>p.id===id&&p.group==='venus');
   detail.classList.toggle('letters',!!groupById(id));
@@ -94,6 +109,7 @@ function openPanel(id,category,title,hue,back,go){
 }
 const close=()=>detail.close();
 function showGroup(id){
+  currentGroup=id;
   const group=groupById(id);
   const picks=id==="featured";
   const items=picks?picksList.map(k=>projects.find(p=>p.id===k)):projects.filter(p=>p.group===id&&!p.supplement);
@@ -114,6 +130,14 @@ function showGroup(id){
     row.querySelector('strong').textContent=item.name;
     row.querySelector('.summary').textContent=item.summary;
   }
+  if(id==="venus"){
+    const totals=document.createElement('section');totals.className='commercial-total';
+    totals.innerHTML='<h3>代表项目 · 内容引用表现</h3><div class="outcome-strip"><div><small>文章被 AI 引用</small><strong>204 / 276</strong><span>引用覆盖率 73.9%</span></div><div><small>累计引用</small><strong>13,288</strong><span>次</span></div></div><p class="note">代表项目内容引用监测结果，统计样本为 276 篇文章。</p>';
+    content.append(totals);
+    if(!loaded)content.append("正在读取案例…");
+    else if(failed)addButton(content,"重新载入更多案例",syncCases).className="under";
+    else if(owner)addButton(content,"＋ 添加商业案例",()=>editCase()).className="under";
+  }
 }
 function showProject(id,from){
   const item=projects.find(p=>p.id===id)||about;
@@ -131,14 +155,49 @@ function showProject(id,from){
     back.onclick=goBack;
   }
   detail.querySelector('article').classList.add('unfold');
-  content.append(document.getElementById(item.id).content.cloneNode(true));
-  if(id==="about")mountResume();
-  if(id==="account")mountFolio();
-  content.querySelectorAll("[data-reader]").forEach(b=>b.onclick=()=>openReader(b.dataset.reader,id,from));
-  if(id==="os")mountOS();
-  if(id==="cut")mountCut();
-  for(const b of content.querySelectorAll('[data-project]'))b.onclick=()=>showProject(b.dataset.project,id==="about"?"about":projects.find(p=>p.id===b.dataset.project).group);
-  if(id==="signal")find('#try-sky').onclick=close;
+  if(!item.custom){
+    content.append(document.getElementById(item.id).content.cloneNode(true));
+    if(id==="about")mountResume();
+    if(id==="account")mountFolio();
+    content.querySelectorAll("[data-reader]").forEach(b=>b.onclick=()=>openReader(b.dataset.reader,id,from));
+    if(id==="os")mountOS();
+    if(id==="cut")mountCut();
+    for(const b of content.querySelectorAll('[data-project]'))b.onclick=()=>showProject(b.dataset.project,id==="about"?"about":projects.find(p=>p.id===b.dataset.project).group);
+    if(id==="signal")find('#try-sky').onclick=close;
+  }else{
+    const summary=document.createElement("p");
+    summary.textContent=item.summary;
+    content.append(summary);
+    if(item.image){
+      const img=new Image();
+      img.alt=item.name;
+      img.src="/api/cases/"+item.id+"?v="+item.updated;
+      content.append(img);
+    }
+    const body=document.createElement("p");
+    body.style.whiteSpace="pre-line";
+    body.textContent=item.body;
+    content.append(body);
+    if(item.url){
+      const a=document.createElement("a");
+      a.href=item.url;a.target="_blank";a.rel="noopener noreferrer";a.textContent="打开作品";a.className="primary";
+      content.append(a);
+    }
+    if(owner){
+      const actions=document.createElement("div");actions.className="manage";
+      addButton(actions,"编辑案例",()=>editCase(item));
+      const remove=addButton(actions,"移除案例",async()=>{
+        if(!confirm("确认从作品集中移除「"+item.name+"」和附图？"))return;
+        remove.disabled=true;
+        try{
+          await writeCase({id:item.id},"DELETE");
+          projects.splice(projects.indexOf(item),1);
+          if(active===id&&detail.open)showGroup("venus");
+        }catch{remove.disabled=false;remove.textContent="未能移除，重试"}
+      });
+      content.append(actions);
+    }
+  }
   if(from&&!aboutOrigin){
     const peers=from==="featured"?picksList:projects.filter(p=>p.group===from&&!p.supplement).map(p=>p.id);
     if(peers.length>1&&!item.supplement){
@@ -147,6 +206,45 @@ function showProject(id,from){
       next.onclick=()=>showProject(following.id,from);
     }
   }
+}
+async function writeCase(data,method="POST"){
+  const response=await fetch("/api/cases",{method,headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
+  if(!response.ok)throw Error("保存失败，请检查内容或刷新后再试。");
+  return response.json();
+}
+function editCase(item){
+  openPanel("editing","商业实践",item?"编辑案例":"添加案例",null,"取消编辑",()=>showGroup("venus"));
+  content.append(find("#editor").content.cloneNode(true));
+  const form=find("#case-form");
+  const error=find("#error");
+  if(item){
+    for(const key of ["name","summary","url","body"])form.elements[key].value=item[key];
+    find("#clear-image").hidden=!item.image;
+  }
+  form.onsubmit=async e=>{
+    e.preventDefault();
+    const data={id:item?.id,clear:form.elements.clear.checked};
+    for(const key of ["name","summary","url","body"])data[key]=form.elements[key].value.trim();
+    if(!data.name||!data.summary){error.textContent="请填写案例名称和简介。";return}
+    const file=form.elements.media.files[0];
+    const submit=form.querySelector("button");
+    submit.disabled=true;submit.textContent="正在保存…";
+    try{
+      if(file){
+        if(file.size>3145728||!["image/jpeg","image/png","image/webp"].includes(file.type))throw Error("请选择不超过 3 MB 的 JPG、PNG 或 WebP 图片。");
+        data.media=await new Promise((resolve,reject)=>{
+          const reader=new FileReader();
+          reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error("图片读取失败。"));reader.readAsDataURL(file);
+        });
+      }
+      const saved=await writeCase(data);
+      if(item)projects[projects.indexOf(item)]=saved;
+      else projects.push(saved);
+      if(form.isConnected&&detail.open)showProject(saved.id,"venus");
+    }catch(err){
+      error.textContent=err.message;submit.disabled=false;submit.textContent="保存案例";
+    }
+  };
 }
 atlas.replaceChildren();
 for(const group of categories){
@@ -166,7 +264,7 @@ closeButton.onclick=()=>returnAction();
 detail.addEventListener("cancel",e=>{e.preventDefault();returnAction()});
 detail.addEventListener("close",()=>{
   if(detail.open)return;
-  content.replaceChildren();
+  active=null;currentGroup=null;content.replaceChildren();
   if(lastTrigger?.isConnected&&!lastTrigger.closest("[inert]"))lastTrigger.focus({preventScroll:true});
   if(location.hash==="#featured"||caseLinks.includes(location.hash))history.replaceState(null,"",location.pathname);
 });
@@ -218,6 +316,7 @@ document.addEventListener("keydown",e=>{
   }
 });
 navigate();
+syncCases();
 
 function mountOS(){
   const modes=content.querySelectorAll('.modes button');
@@ -308,7 +407,7 @@ function mountResume(){
  const show=()=>{const opening=sheet.hidden;sheet.hidden=!opening;btn.setAttribute('aria-expanded',String(opening));btn.lastElementChild.textContent=opening?'收起简历':'下拉查看简历';if(opening)sheet.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});};
  btn.onclick=show;btn.addEventListener('pointerdown',e=>{y=e.clientY;btn.setPointerCapture(e.pointerId)});btn.addEventListener('pointermove',e=>{if(y!==null)btn.style.setProperty('--pull',Math.min(48,Math.max(0,e.clientY-y))+'px')});btn.addEventListener('pointerup',e=>{let dragged=y!==null&&e.clientY-y>18;y=null;btn.style.setProperty('--pull','0px');if(dragged&&sheet.hidden){show();btn.onclick=null;setTimeout(()=>btn.onclick=show,0);}});btn.addEventListener('pointercancel',()=>{y=null;btn.style.setProperty('--pull','0px')});
 }
-const readerTitles={'weaver-text':'《织网者》短剧小说版'};
+const readerTitles={'flight-outline':'《末世航班》全局设定与分集总纲','flight-script':'《末世航班》完整剧本','weaver-text':'《织网者》短剧小说版'};
 function openReader(key,id,from){
  const title=readerTitles[key];if(!title)return;
  openPanel('reader','影像与叙事 · 剧本阅读',title,'#ffb187','返回项目',()=>showProject(id,from));
