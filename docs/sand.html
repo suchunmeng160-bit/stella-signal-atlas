@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>尘埃纪元 · Sand to Stars</title>
+<meta name="description" content="一场沙粒与星尘之间的连续动态视觉实验。">
+<style>
+:root{color-scheme:dark;--gold:#efc794;--white:#e8e6e3;--muted:#979ba2;--morph:0;--edge:clamp(22px,4.2vw,68px)}
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#03060b;color:var(--white);font-family:Inter,"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+.stage{position:fixed;inset:0;isolation:isolate;background:radial-gradient(ellipse at 48% 59%,#0b1019 0%,#05070d 48%,#020306 86%)}
+#dust{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.atmosphere{position:absolute;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at 50% 53%,rgba(94,123,172,.025),transparent 69%),radial-gradient(ellipse at center,transparent 34%,rgba(1,2,4,.53) 100%)}
+header{position:absolute;z-index:2;top:var(--edge);left:var(--edge);display:flex;gap:0;flex-direction:column;align-items:flex-start}
+h1{font-family:Georgia,"Songti SC","STSong","SimSun",serif;font-weight:400;font-size:clamp(21px,2.6vw,38px);margin:0;letter-spacing:.23em;color:#f3ede3;line-height:1}
+.english{margin-top:12px;color:#aeb0b6;text-transform:uppercase;letter-spacing:.28em;font-size:10px;font-weight:500}
+.controls{position:absolute;z-index:3;bottom:var(--edge);left:var(--edge);right:var(--edge);display:grid;grid-template-columns:auto minmax(100px,340px) auto;align-items:center;justify-content:center;gap:clamp(14px,2.4vw,32px)}
+.ctrl{appearance:none;border:1px solid rgba(255,255,255,.19);background:rgba(5,9,15,.35);color:#e3ded6;border-radius:100%;width:40px;height:40px;display:grid;place-items:center;cursor:pointer;transition:background .2s,border-color .2s;backdrop-filter:blur(8px)}
+.ctrl:hover,.ctrl:focus-visible{background:rgba(255,255,255,.11);border-color:rgba(255,255,255,.55);outline:none}
+.ctrl svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.timeline{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center}
+.timeline label{font-size:12px;letter-spacing:.16em;color:#d4b891}
+.timeline label:last-of-type{text-align:right;color:#a8bad2}
+.range{grid-column:1/-1;width:100%;margin:0;cursor:ew-resize;height:16px;background:transparent;appearance:none;outline:none}
+.range::-webkit-slider-runnable-track{height:2px;background:linear-gradient(90deg,#b98b52 0%,#786e73 50%,#6f89af 100%);opacity:.84}
+.range::-webkit-slider-thumb{appearance:none;width:10px;height:10px;background:#ece4d6;border:1px solid #d8c5aa;border-radius:50%;box-shadow:0 0 12px #fff2d6aa;margin-top:-4px}
+.range::-moz-range-track{height:2px;background:linear-gradient(90deg,#b98b52,#786e73,#6f89af)}
+.range::-moz-range-thumb{border:1px solid #d8c5aa;border-radius:100%;width:10px;height:10px;background:#ece4d6}
+.range:focus-visible{outline:1px solid #c1a88b;outline-offset:5px}
+.hint{position:absolute;z-index:2;right:var(--edge);top:var(--edge);font-size:11px;letter-spacing:.12em;color:#afb3bc;opacity:.68;text-align:right;line-height:1.8}
+.fallback{position:absolute;z-index:2;inset:0;display:none;place-content:center;text-align:center;padding:30px}
+.fallback p{color:#9a9fa7;font-size:14px}
+@media(max-width:550px){.hint{display:none}.controls{grid-template-columns:auto minmax(100px,230px) auto;gap:14px}.ctrl{width:36px;height:36px}.english{font-size:9px}header{top:32px}}
+@media(prefers-reduced-motion:reduce){.ctrl{transition:none}}
+header,.hint{display:none}.controls{bottom:16px;left:12px;right:12px;gap:10px;grid-template-columns:auto minmax(0,310px) auto}.timeline label{font-size:14px}</style>
+</head>
+<body>
+<main class="stage" id="stage">
+<canvas id="dust" aria-label="沙丘与螺旋星系实时粒子变形画面"></canvas>
+<div class="atmosphere"></div>
+<header><h1>尘埃纪元</h1><div class="english">SAND TO STARS</div></header>
+<div class="hint">拖动进度探索形态<br>空格键播放 / 暂停</div>
+<div class="controls">
+<button class="ctrl" id="play" aria-label="暂停动画"><svg id="playIcon" viewBox="0 0 20 20"><path d="M7 4v12M13 4v12"/></svg></button>
+<div class="timeline"><label for="phase">沙粒</label><label for="phase">星尘</label><input class="range" id="phase" aria-label="沙粒到星尘的变形进度" type="range" min="0" max="1000" step="1" value="0"></div>
+<button class="ctrl" id="full" aria-label="全屏"><svg viewBox="0 0 20 20"><path d="M3 7V3h4m6 0h4v4m0 6v4h-4m-6 0H3v-4"/></svg></button>
+</div>
+<div class="fallback" id="fallback"><h1>尘埃纪元</h1><p>当前浏览器未启用 WebGL，请尝试换一个支持 WebGL 的浏览器打开。</p></div>
+</main>
+<script>
+(()=> {
+'use strict';
+const canvas=document.getElementById('dust'), phase=document.getElementById('phase'), play=document.getElementById('play'), playIcon=document.getElementById('playIcon'), full=document.getElementById('full');
+const gl=canvas.getContext('webgl',{alpha:true,antialias:false,premultipliedAlpha:false,preserveDrawingBuffer:false});
+const ctx=gl?null:canvas.getContext('2d',{alpha:true});
+if(!gl&&!ctx){document.getElementById('fallback').style.display='grid';return}
+const vs=`
+precision highp float;
+attribute vec3 aSand;
+attribute vec3 aStars;
+attribute vec4 aInfo;
+uniform float uTime;
+uniform float uMorph;
+uniform float uAspect;
+uniform float uDpr;
+uniform vec2 uPointer;
+varying vec3 vColor;
+varying float vOpacity;
+varying float vHot;
+float smooth(float v){return v*v*(3.0-2.0*v);}
+void main(){
+  float seed=aInfo.x;
+  float shade=aInfo.y;
+  float hot=aInfo.z;
+  float rr=aInfo.w;
+  float shift=(clamp(aSand.x/3.5+.5,0.,1.)*.66+seed*.14);
+  float mm=smooth(clamp(uMorph*1.8-shift,0.,1.));
+  float bridge=sin(mm*3.14159265);
+  vec3 s=aSand;
+  // Fine grains tremble and slide along the surface; floating grains drift above it.
+  s.x+=sin(uTime*.35+seed*36.+s.z*3.)*(.007+.014*hot);
+  s.y+=sin(uTime*.48+s.x*2.+s.z*3.)*.009*(.3+hot);
+  vec3 g=aStars;
+  float rot=uTime*.035;
+  float c=cos(rot), si=sin(rot);
+  // Rotate the spiral within its own tilted plane.
+  vec2 disk=vec2(g.x,g.y/.55);
+  disk=mat2(c,-si,si,c)*disk;
+  g.x=disk.x; g.y=disk.y*.55;
+  float tilt=-.23;
+  g.xy=mat2(cos(tilt),-sin(tilt),sin(tilt),cos(tilt))*g.xy;
+  g.x+=sin(uTime*.18+seed*30.)*.018;
+  g.y+=cos(uTime*.23+seed*25.)*.014;
+  vec3 p=mix(s,g,mm);
+  // A moving ribbon of suspended dust links the two forms.
+  float bend=sin(seed*7.7+aSand.z*1.3+uTime*.35);
+  float curl=sin(aSand.x*2.3+aSand.z*1.8+uTime*.22);
+  p.x+=bridge*(.10*bend+.14*curl);
+  p.y+=bridge*(.12+.31*hot+.10*bend);
+  p.z+=bridge*curl*.30;
+  float fit=min(1.0,uAspect/1.63);
+  float perspective=1.0/(1.0+max(-.75,min(.75,p.z))*.17);
+  p.xy+=uPointer*(.018+.015*(1.0-p.z))*mix(.75,1.3,mm);
+  vec2 screen=vec2(p.x*fit/uAspect,p.y*fit)*perspective;
+  gl_Position=vec4(screen,0.,1.);
+  vec3 darkSand=vec3(.35,.19,.085);
+  vec3 litSand=vec3(1.0,.73,.39);
+  vec3 sandCol=mix(darkSand,litSand,shade);
+  sandCol=mix(sandCol,vec3(1.,.88,.67),hot*.30);
+  vec3 warm=vec3(1.0,.67,.32);
+  vec3 cool=vec3(.36,.59,1.);
+  vec3 starCol=mix(warm,cool,smoothstep(.34,.96,rr));
+  starCol=mix(starCol,vec3(.87,.94,1.),hot*.42);
+  vColor=mix(sandCol,starCol,mm);
+  float twinkle=.87+.13*sin(uTime*(.9+seed*1.5)+seed*93.);
+  float starOpacity=(.17+hot*.52+pow(1.-rr,3.)*.11)*twinkle;
+  float sandOpacity=(.13+shade*.37+hot*.20);
+  vOpacity=mix(sandOpacity,starOpacity,mm)*(.91+.09*bridge);
+  vHot=hot;
+  float sandSize=.78+pow(hot,3.)*1.68+shade*.3;
+  float starSize=.72+pow(hot,4.)*2.6+pow(1.-rr,4.)*.48;
+  gl_PointSize=max(.9,mix(sandSize,starSize,mm)*uDpr*perspective*(1.+.17*bridge));
+}
+`;
+const fs=`
+precision mediump float;
+varying vec3 vColor;
+varying float vOpacity;
+varying float vHot;
+void main(){
+  float d=length(gl_PointCoord-vec2(.5))*2.0;
+  if(d>1.0)discard;
+  float core=exp(-4.9*d*d);
+  float glow=max(0.,1.-d)*.21;
+  float alpha=(core+glow)*vOpacity;
+  gl_FragColor=vec4(vColor,alpha);
+}
+`;
+function shader(type,src){const sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));return sh}
+let prog=null; if(gl){prog=gl.createProgram();gl.attachShader(prog,shader(gl.VERTEX_SHADER,vs));gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));gl.useProgram(prog);}
+let rng=82911;function random(){rng=(Math.imul(rng,1664525)+1013904223)>>>0;return rng/4294967296}
+const n= gl ? (innerWidth < 700 ? 30000 : 64000) : (innerWidth < 700 ? 17000 : 30000), sand=new Float32Array(n*3), stars=new Float32Array(n*3), info=new Float32Array(n*4);
+function gauss(){return (random()+random()+random()+random()-2)*.866}
+for(let i=0;i<n;i++){
+  let x=(random()-.5)*3.98, z=(random()-.5)*2.85;
+  const wave=3.8*z+1.2*Math.sin(x*1.7)+x*.9;
+  const h=.155*Math.sin(wave)+.09*Math.sin(2.4*z-x*2.4)+.033*Math.sin(13*z+3*x+Math.sin(x*4.8));
+  let sy=-.37-z*.40+h;
+  let shade=.43+.38*Math.cos(wave)+.15*Math.cos(z*7+x*3.5);
+  shade=Math.max(.05,Math.min(1,shade));
+  const seed=random(), hot=random();
+  // Small subset catches the light above the moving crest.
+  if(seed>.955){sy+=Math.pow(random(),2)*.76+.035;shade=Math.max(shade,.6);z*=.7;}
+  sand.set([x,sy,z*.5],i*3);
+  let r=Math.pow(random(),.85)*1.92;
+  if(random()<.12)r=Math.pow(random(),1.8)*.59;
+  const arm=Math.floor(random()*3);
+  const spread=.18+.21*(r/1.9);
+  let theta=arm*2.094395+3.2*Math.log(r+.24)+gauss()*spread/(r+.23);
+  if(random()<.17)theta=random()*Math.PI*2;
+  const gx=r*Math.cos(theta), gy=r*Math.sin(theta)*.55+gauss()*(.035+.06*r/1.9), gz=r*Math.sin(theta)*.32+gauss()*.12;
+  stars.set([gx,gy,gz],i*3);
+  info.set([seed,shade,hot,r/1.92],i*4);
+}
+function attr(name,data,size){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);const loc=gl.getAttribLocation(prog,name);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,0,0)}
+const uni={};if(gl){attr('aSand',sand,3);attr('aStars',stars,3);attr('aInfo',info,4);
+['uTime','uMorph','uAspect','uDpr','uPointer'].forEach(k=>uni[k]=gl.getUniformLocation(prog,k));
+gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);}
+const spritePal=[[159,86,34],[231,155,75],[255,210,143],[255,243,206],[225,236,255],[138,178,245],[77,111,179]];
+const sprites=ctx?spritePal.map(rgb=>{
+ const sp=document.createElement('canvas');sp.width=16;sp.height=16;const g=sp.getContext('2d');const grad=g.createRadialGradient(8,8,0,8,8,8);
+ grad.addColorStop(0,'rgba('+rgb.join(',')+',1)');grad.addColorStop(.26,'rgba('+rgb.join(',')+',.84)');grad.addColorStop(.57,'rgba('+rgb.join(',')+',.21)');grad.addColorStop(1,'rgba('+rgb.join(',')+',0)');g.fillStyle=grad;g.fillRect(0,0,16,16);return sp;
+}):[];
+const smooth=v=>v*v*(3-2*v);
+function render2D(){
+ const w=canvas.width,h=canvas.height,fit=Math.min(1,aspect/1.63), scale=fit*h*.5;
+ ctx.clearRect(0,0,w,h);
+ ctx.globalCompositeOperation='source-over';
+ ctx.globalAlpha=1;
+ const halo=ctx.createRadialGradient(w*.5,h*(.63-.12*morph),0,w*.5,h*(.63-.12*morph),Math.max(w,h)*.45);
+ halo.addColorStop(0,'rgba(71,48,36,'+(0.09+.015*Math.sin(morph*Math.PI))+')');halo.addColorStop(.7,'rgba(39,49,75,'+(.025+.06*morph)+')');halo.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=halo;ctx.fillRect(0,0,w,h);
+ ctx.globalCompositeOperation='lighter';
+ const rt=virtualTime*.035,c=Math.cos(rt),sin=Math.sin(rt),ct=Math.cos(-.23),st=Math.sin(-.23),tm=virtualTime;
+ for(let i=0;i<n;i++){
+  const k=i*3,j=i*4,sx=sand[k],sy=sand[k+1],sz=sand[k+2],seed=info[j],shade=info[j+1],hot=info[j+2],rr=info[j+3];
+  const delay=(Math.max(0,Math.min(1,sx/3.5+.5))*.66+seed*.14);
+  const m=smooth(Math.max(0,Math.min(1,morph*1.8-delay))),lift=Math.sin(m*Math.PI);
+  const gx=stars[k],gy=stars[k+1]/.55,gz=stars[k+2],rx=gx*c-gy*sin,ry=(gx*sin+gy*c)*.55;
+  const x1=rx*ct-ry*st,y1=rx*st+ry*ct;
+  const curl=Math.sin(sx*2.3+sz*1.8+tm*.22),bend=Math.sin(seed*7.7+sz*1.3+tm*.35);
+  const z=sz*(1-m)+gz*m+lift*curl*.30, perspective=1/(1+Math.max(-.75,Math.min(.75,z))*.17);
+  const x=(sx*(1-m)+x1*m+lift*(.10*bend+.14*curl)+px*(.018+.015*(1-z)))*scale*perspective+w*.5;
+  const y=h*.5-(sy*(1-m)+y1*m+lift*(.12+.31*hot+.10*bend)+py*(.018+.015*(1-z)))*scale*perspective;
+  const sandSize=.85+hot*hot*hot*1.4+shade*.4, starSize=.80+hot*hot*hot*hot*2.25+Math.pow(1-rr,4)*.5;
+  const size=Math.max(.95,(sandSize*(1-m)+starSize*m)*dpr*perspective*1.85);
+  const sCol=Math.min(3,Math.round(shade*2.7)),gCol=rr<.48?2:rr<.72?4:rr<.88?5:6;
+  const col=m>.68?gCol:m>.32?(seed>m?sCol:gCol):sCol;
+  const opacity=Math.min(.86,((.13+shade*.4+hot*.16)*(1-m)+(.16+hot*.41+Math.pow(1-rr,3)*.2)*m)*(.88+.12*Math.sin(tm+seed*70)));
+  ctx.globalAlpha=opacity;
+  ctx.drawImage(sprites[col],x-size*.5,y-size*.5,size,size);
+ }
+ ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
+}
+
+let dpr=1,aspect=1,px=0,py=0,tx=0,ty=0,morph=0,clock=0,virtualTime=0,last=0;
+function resize(){dpr=Math.min(devicePixelRatio||1,gl?1.8:1.3);canvas.width=Math.max(1,Math.round(innerWidth*dpr));canvas.height=Math.max(1,Math.round(innerHeight*dpr));aspect=canvas.width/canvas.height;if(gl)gl.viewport(0,0,canvas.width,canvas.height)}
+addEventListener('resize',resize);resize();
+let playing=!matchMedia('(prefers-reduced-motion: reduce)').matches, direction=1;
+function icon(){play.setAttribute('aria-label',playing?'暂停动画':'播放动画');playIcon.innerHTML=playing?'<path d="M7 4v12M13 4v12"/>':'<path d="m6 4 10 6-10 6z"/>'}
+icon();
+function toggle(){playing=!playing;icon()}
+play.addEventListener('click',toggle);
+phase.addEventListener('input',()=>{playing=false;morph=+phase.value/1000;{let q=direction===1?morph:1-morph,lo=0,hi=1;for(let i=0;i<12;i++){const mid=(lo+hi)/2;if(smooth(mid)<q)lo=mid;else hi=mid}clock=(lo+hi)/2*8.8};icon()});
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target===document.body){e.preventDefault();toggle()}});
+full.addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{}});
+if(!document.fullscreenEnabled)full.style.visibility='hidden';
+canvas.addEventListener('pointermove',e=>{tx=(e.clientX/innerWidth-.5)*2;ty=(.5-e.clientY/innerHeight)*2});
+canvas.addEventListener('pointerleave',()=>{tx=ty=0});
+function frame(now){
+  const dt=last?Math.min((now-last)/1000,.20):0;last=now;
+  if(playing){virtualTime+=dt;clock+=dt;const travel=8.8,hold=2.9;
+    if(clock>=travel+hold){clock-=travel+hold;direction*=-1}
+    const q=Math.min(1,clock/travel), eased=q*q*(3-2*q);
+    morph=direction===1?eased:1-eased;
+    phase.value=Math.round(morph*1000);
+  }
+  px+=(tx-px)*.045;py+=(ty-py)*.045;
+  if(gl){gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.uniform1f(uni.uTime,virtualTime);gl.uniform1f(uni.uMorph,morph);gl.uniform1f(uni.uAspect,aspect);gl.uniform1f(uni.uDpr,dpr);gl.uniform2f(uni.uPointer,px,py);
+  gl.drawArrays(gl.POINTS,0,n);}else render2D();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame)
+})();
+</script>
+</body>
+</html>

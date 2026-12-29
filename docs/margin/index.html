@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+ <meta name="theme-color" content="#f7f6f1">
+ <meta name="description" content="用余地试算旅行和实习预算，看看条件变动后还能剩多少。">
+ <title>余地 MARGIN · 预算试算</title>
+ <link rel="stylesheet" href="margin.css?v=4">
+ <script type="module" src="margin.mjs?v=4"></script>
+</head>
+<body>
+<div id="app">
+ <header class="top">
+  <a class="brand" href="#simulate"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span><strong>余地 <small>MARGIN</small></strong></a>
+  <a class="text-button" href="../works.html#margin">返回案例</a>
+  <button id="new-plan" class="text-button" type="button">＋ 新计划</button>
+ </header>
+ <main id="simulate" class="page">
+  <section class="example-panel" aria-labelledby="example-title">
+   <div class="example-heading"><h2 id="example-title">选个示例，直接试算</h2><p>人民币 · 模拟数据</p></div>
+   <div id="example-list" class="example-list"></div>
+  </section>
+  <div class="plan-head">
+   <div><label for="plan-title">当前计划</label><input id="plan-title" maxlength="40" placeholder="给计划起个名字"><p id="plan-question" hidden></p></div>
+   <button id="plan-settings" class="icon-button" type="button" aria-label="编辑计划设置">···</button>
+  </div>
+  <div class="result-panel">
+   <section class="hero" aria-label="预算余地">
+    <canvas id="hero-grain" aria-hidden="true"></canvas>
+    <div class="hero-inner">
+     <div class="result-reading" aria-live="polite" aria-atomic="true">
+      <p id="result-label"></p><div class="big-amount" id="margin"></div><p id="result-hint"></p>
+     </div>
+     <div class="bar" aria-hidden="true"><span id="expense-bar"></span><span id="goal-bar"></span><span id="margin-bar"></span></div>
+     <div class="summary">
+      <span><span id="income-label">收入</span><b id="total-income"></b></span>
+      <span>支出 <b id="total-expenses"></b></span>
+      <span><span id="target-label">储蓄目标</span><b id="total-goal"></b></span>
+     </div>
+    </div>
+   </section>
+   <div id="example-challenge" class="example-challenge" hidden>
+    <p id="challenge-text"></p><button id="challenge-edit" type="button"></button>
+   </div>
+  </div>
+  <div class="editor-panel">
+   <section class="budget-list"><div class="section-title"><h2 id="income-title">收入来源</h2><button class="add" data-add="income" type="button">＋ 添加</button></div><div id="income-list"></div></section>
+   <section class="budget-list"><div class="section-title"><h2>支出项目</h2><button class="add" data-add="expense" type="button">＋ 添加</button></div><div id="expense-list"></div></section>
+   <section class="goal-list">
+    <div class="section-title"><h2 id="goal-title">储蓄目标</h2></div>
+    <button class="item" id="goal" type="button"><span class="item-symbol goal-symbol" aria-hidden="true">◎</span><span class="item-copy"><strong id="goal-description">期望存下</strong><small id="goal-unit">每月</small></span><span class="item-value" id="goal-value"></span><span class="chevron" aria-hidden="true">›</span></button>
+   </section>
+  </div>
+  <div class="simulate-actions">
+   <details class="extra"><summary>查看计算明细</summary><div id="calculation"></div></details>
+   <div class="actions"><button id="save" class="main-button" type="button">保存计划</button><button id="add-compare" class="secondary" type="button">加入比较</button></div>
+   <p class="storage">预算记录保存在当前浏览器</p>
+  </div>
+ </main>
+ <main id="memory" class="page" hidden><div class="screen-title"><h1>预算记忆</h1><p>回看曾经做过的生活选择</p></div><div id="records"></div></main>
+ <main id="compare" class="page" hidden><div class="screen-title"><h1>方案比较</h1><p>比较同一预算周期的余地</p></div><div id="comparisons"></div></main>
+ <nav class="tabbar" aria-label="底部导航"><a data-nav="simulate" href="#simulate"><span aria-hidden="true">◉</span>试算</a><a data-nav="memory" href="#memory"><span aria-hidden="true">▤</span>记忆</a><a data-nav="compare" href="#compare"><span aria-hidden="true">▥</span>比较</a></nav>
+</div>
+<dialog id="sheet" aria-labelledby="sheet-title"><form id="sheet-form"><div class="sheet-handle"></div><div class="sheet-head"><h2 id="sheet-title"></h2><button type="button" class="sheet-close" aria-label="关闭">×</button></div><div id="sheet-content"></div><div id="sheet-error" role="alert"></div><button class="main-button" id="sheet-submit">完成</button></form></dialog>
+<div id="toast" role="status"></div>
+</body>
+</html>

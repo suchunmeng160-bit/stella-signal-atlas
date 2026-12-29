@@ -1,0 +1,45 @@
+export const examples = {
+  internship: {
+    name: '上海实习',
+    periodLabel: '按月预算',
+    challenge: '每月只出勤 20 天，还能存下 ¥1,000 吗？',
+    edit: { type: 'income', id: 'intern-pay', label: '调整出勤天数' },
+    plan: {
+      name: '上海实习预算',
+      question: '去上海实习 3 个月，日薪 ¥180、房租 ¥1,500，每月能存下 ¥1,000 吗？',
+      period: 'monthly',
+      months: 3,
+      income: [{ id: 'intern-pay', name: '实习补贴', amount: 180, rate: 'daily', days: 22 }],
+      expense: [
+        { id: 'intern-rent', name: '房租', amount: 1500, rate: 'fixed', days: 1 },
+        { id: 'intern-food', name: '餐饮与日常', amount: 950, rate: 'fixed', days: 1 },
+        { id: 'intern-transit', name: '通勤', amount: 250, rate: 'fixed', days: 1 },
+      ],
+      target: 1000,
+    },
+  },
+  japan: {
+    name: '日本旅行',
+    periodLabel: '一次性预算',
+    challenge: '4 晚住宿涨到 ¥2,800，还能留够应急金吗？',
+    edit: { type: 'expense', id: 'trip-stay', label: '调整住宿费用' },
+    plan: {
+      name: '东京 5 天 4 晚',
+      question: '带 ¥8,000 去东京玩 5 天，预留 ¥600 应急金后，还能自由花多少？',
+      period: 'once',
+      months: 1,
+      targetMode: 'reserve',
+      income: [{ id: 'trip-budget', name: '旅行可用资金', amount: 8000, rate: 'fixed', days: 1 }],
+      expense: [
+        { id: 'trip-flight', name: '往返机票', amount: 2200, rate: 'fixed', days: 1 },
+        { id: 'trip-stay', name: '住宿（4 晚）', amount: 2200, rate: 'fixed', days: 1 },
+        { id: 'trip-food', name: '餐饮', amount: 150, rate: 'daily', days: 5 },
+        { id: 'trip-transit', name: '当地交通', amount: 450, rate: 'fixed', days: 1 },
+        { id: 'trip-tickets', name: '景点门票', amount: 400, rate: 'fixed', days: 1 },
+        { id: 'trip-docs', name: '签证与保险', amount: 350, rate: 'fixed', days: 1 },
+        { id: 'trip-shopping', name: '购物与杂项', amount: 650, rate: 'fixed', days: 1 },
+      ],
+      target: 600,
+    },
+  },
+};
